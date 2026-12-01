@@ -1,71 +1,140 @@
-@Tutorial(time: 45) {
-    @Intro(title: "4단계: 미세먼지를 실제 공간에 띄우기") {
-        ARKit으로 중력과 북쪽이 정렬된 증강현실 공간을 만들고, 미세먼지 농도와 바람을 RealityKit 입자로 표현합니다. 이 단계가 끝나면 아이폰 카메라 화면의 360도 주변에 황토색 먼지가 나타나고 처음 배치된 실제 위치에 남습니다.
+@Tutorial(time: 65) {
+    @Intro(title: "4단계: 월드 좌표에 미세먼지 배치하기") {
+        기기의 움직임을 추적하는 ARKit과 콘텐츠를 그리는 RealityKit을 연결합니다. 화면 픽셀과 월드 미터 좌표의 차이, 카메라 변환과 앵커의 관계, Entity와 Component의 역할을 익히고 주변 공간에 미세먼지를 배치합니다.
 
-        @Image(source: "chapter2-4.png", alt: "chapter2-4")
+        @Image(source: "chapter2-4.png", alt: "4단계: 월드 좌표에 미세먼지 배치하기")
     }
 
-    @Section(title: "카메라 추적 상태와 미세먼지 움직임 계산하기") {
+    @Section(title: "AR 화면의 연결 틀 준비하기") {
         @ContentAndMedia {
-            `AR` 그룹에 아래 파일을 추가합니다. ARKit은 카메라와 모션 센서로 기기의 위치·방향을 추적하고, RealityKit은 계산된 월드 좌표에 입자를 그립니다. PM2.5가 높을수록 입자가 많아지고, 기상 풍향은 공기가 불어오는 방향이므로 입자 이동에는 반대 방향을 사용합니다.
+            프로젝트 탐색기에서 AirAR 폴더를 우클릭해 `AR` 폴더를 만듭니다. 아래 새 파일은 해당 폴더를 선택하고 File > New > File from Template… > Swift File로 만듭니다. 각 Step의 이름으로 저장하고 기본 내용을 코드로 교체합니다. 오른쪽 File Inspector > Target Membership에서 `AirAR`를 선택합니다. 이후에는 같은 파일을 열어 변경 표시 부분만 수정합니다. 이 절부터 만드는 ARView는 마지막 화면 연결 Step 전까지 ContentView에서 사용하지 않으므로 중간에 실행해도 기존 데이터 화면이 보이는 것이 정상입니다.
         }
         @Steps {
             @Step {
-                `ARSessionState.swift`를 만들고 ARKit의 추적 준비·제한·정상 상태를 SwiftUI 안내 문구에 사용할 단순한 값으로 변환합니다.
+                `ARSessionState.swift`를 추가합니다. `.normal`일 때만 `isReadyForPlacement`가 참입니다. `.limited`는 과도한 움직임이나 주변 특징 부족처럼 추적의 신뢰도가 낮아진 상태입니다. 위치 권한이 있어도 카메라의 공간 추적이 준비됐다는 뜻은 아닙니다. 이 상태 변환 도우미는 제공된 코드를 사용합니다.
 
                 @Code(name: "ARSessionState.swift", file: "04-ARSessionState.swift")
+
             }
             @Step {
-                `AirQualityVisualizationMapper.swift`를 만들고 PM2.5 농도를 초당 입자 생성량으로, 풍향·풍속을 RealityKit 좌표계의 이동 벡터로 변환합니다.
+                `AirQualityVisualizationMapper.swift`를 추가합니다. 이 도우미는 수치의 단위를 AR 시각화 값으로 바꾸는 함수 모음입니다. 계산 자체는 이미 제공하며 아래 입자 실습에서 호출 위치와 좌표 의미를 확인합니다. AR 세션과 무관한 순수 계산을 분리하면 기기 없이도 테스트할 수 있습니다.
 
                 @Code(name: "AirQualityVisualizationMapper.swift", file: "04-AirQualityVisualizationMapper.swift")
+
             }
             @Step {
-                `AirQualityEntityFactory.swift`를 만들고 사용자의 앞쪽뿐 아니라 뒤와 옆에서도 입자가 보이도록 구형 방출 영역을 가진 반투명 황토색 파티클 Entity를 생성합니다.
+                `AirQualityEntityFactory.swift`를 아래 시작 버전으로 만듭니다. `Entity`는 공간 계층의 노드이며 그 자체로 반드시 화면에 보이는 것은 아닙니다. `makeVisualization`은 루트를 만들고, `makeDustField`는 아직 빈 Entity를 돌려줍니다. 보이는 입자 기능은 뒤 Step에서 직접 채웁니다.
 
-                @Code(name: "AirQualityEntityFactory.swift", file: "04-AirQualityEntityFactory.swift")
+                @Code(name: "AirQualityEntityFactory.swift", file: "04-00-AirQualityEntityFactory.swift")
+
+            }
+            @Step {
+                `AirQualityARView.swift`를 시작 버전으로 만듭니다. `UIViewRepresentable`은 UIKit의 ARView를 SwiftUI에 연결합니다. `makeUIView`는 View를 생성하고 `updateUIView`는 SwiftUI의 변경을 기존 View에 전달합니다. 여기서는 세션 자동 설정을 끄고 명시적으로 시작할 준비만 합니다.
+
+                긴 Coordinator의 구독, 해제와 컨트롤러 연결은 수명 관리용으로 제공합니다. 학습자가 채울 핵심은 `makeUIView`의 월드 추적 설정과 `place`의 공간 배치입니다. `dismantleUIView`는 화면이 제거될 때 구독을 해제하고 세션을 일시 정지합니다.
+
+                @Code(name: "AirQualityARView.swift", file: "04-00-AirQualityARView.swift")
+
             }
         }
     }
 
-    @Section(title: "증강현실 카메라 화면을 기존 앱에 연결하기") {
+    @Section(title: "6DoF 추적과 월드 좌표계 설정하기") {
         @ContentAndMedia {
-            RealityKit의 `ARView`는 UIKit View이므로 `UIViewRepresentable`로 감싸 SwiftUI 화면에 넣습니다. 데이터와 카메라 추적 상태가 모두 준비됐을 때만 현재 카메라 위치를 기준으로 월드 앵커를 한 번 만들고, 같은 데이터로 중복 배치되지 않도록 식별자를 기억합니다.
+            ARKit은 카메라 영상과 모션 센서를 이용해 위치 세 축과 회전 세 축, 총 여섯 자유도를 추적합니다. RealityKit은 이 좌표계에 Entity를 그립니다. 평면 검출이나 지리 앵커 없이 카메라 주변의 월드 좌표를 이용하는 실습입니다. [Apple의 월드 추적 설명](https://developer.apple.com/documentation/arkit/arworldtrackingconfiguration)도 함께 참고할 수 있습니다.
         }
         @Steps {
             @Step {
-                `AirQualityARView.swift`를 `AR` 그룹에 만들고 카메라 세션 시작, 코칭 오버레이, 추적 상태 전달, 월드 앵커와 파티클 배치를 담당하는 전체 코드를 추가합니다.
+                `AirQualityARView.swift`의 `makeUIView`를 변경 표시처럼 수정합니다. `ARWorldTrackingConfiguration.isSupported`를 확인한 뒤 configuration을 만들고 `worldAlignment = .gravityAndHeading`을 지정해 세션을 실행합니다. 중력으로 위, 아래를 정하고 방위로 수평축을 맞춥니다. 월드의 +X는 동쪽, +Y는 위쪽, -Z는 북쪽입니다. 방위 정확도는 기기의 나침반 상태와 주변 환경에 영향을 받습니다.
 
-                @Code(name: "AirQualityARView.swift", file: "04-AirQualityARView.swift")
+                같은 함수에서 `ARCoachingOverlayView`를 연결합니다. goal은 `.tracking`이므로 반드시 바닥 평면 검출 완료를 기다리는 설정이 아닙니다. delegate가 받은 추적 상태를 메인 큐에서 SwiftUI 상태로 전달하는 경로도 확인합니다. 세션 시작은 makeUIView에서 수행하며 매 updateUIView마다 초기화하지 않습니다.
+
+                @Code(name: "AirQualityARView.swift", file: "04-01-AirQualityARView.swift", previousFile: "04-00-AirQualityARView.swift")
+
             }
             @Step {
-                기존 `ContentView.swift` 전체를 아래 코드로 교체합니다. 3단계의 상태 패널과 오류·새로고침 기능은 유지하고, 배경만 증강현실 카메라 화면으로 바뀝니다.
+                월드 좌표와 카메라 로컬 좌표를 구분합니다. 월드 축은 배치 기준이고, 카메라의 로컬 -Z는 카메라가 보는 방향입니다. 휴대폰을 돌리면 카메라의 방향은 바뀌지만 기존 월드 Entity의 위치를 계속 바꿀 필요는 없습니다. 아래 그림을 기준으로 월드 원점과 카메라가 서로 다른 역할임을 확인합니다.
+
+                @Image(source: "world-coordinate-diagram.svg", alt: "월드 좌표와 카메라 로컬 좌표를 구분합니다")
+            }
+        }
+    }
+
+    @Section(title: "빈 Entity에 입자 Component 붙이기") {
+        @ContentAndMedia {
+            여기서부터 `AirQualityEntityFactory.swift`의 `makeDustField`를 조금씩 완성합니다. 각 코드 패널의 이전 버전 대비 변경 부분을 따라 추가합니다. 콘텐츠의 좌표는 미터 단위이며 현실의 먼지 개수나 크기를 그대로 재현하는 것은 아닙니다.
+        }
+        @Steps {
+            @Step {
+                빈 `makeDustField`를 변경 표시처럼 채웁니다. `ParticleEmitterComponent`를 만들고 방출 영역을 `.sphere`, 생성 위치를 `.volume`으로 설정합니다. `emitterShapeSize`의 가로, 세로, 깊이는 `[radius * 2, 1.6, radius * 2]`이므로 모든 축이 같은 구가 아니라 수직으로 낮은 영역입니다. 사용자 앞뿐 아니라 뒤와 옆에도 입자가 분포합니다.
+
+                우선 `birthRate = 30`, `speed = 0`, `speedVariation = 0`으로 두어 방출 영역을 확인합니다. 노이즈가 있어 완전히 정지한 개별 입자는 아닙니다. `lifeSpan`은 수명, `size`는 입자 크기이고 billboard와 opacityCurve는 카메라에서 보이는 모양과 나타남, 사라짐을 조절합니다. 마지막 `components.set(component)`가 실제로 Entity에 기능을 붙입니다. 아직 앵커가 없으므로 실행해도 입자가 보이지 않는 것이 정상입니다.
+
+                @Code(name: "AirQualityEntityFactory.swift", file: "04-01-AirQualityEntityFactory.swift", previousFile: "04-00-AirQualityEntityFactory.swift")
+
+            }
+            @Step {
+                `component.mainEmitter.birthRate`의 상수 `30`을 `particleBirthRate(forPM25: snapshot.pm25)` 호출로 바꿉니다. 이제 PM2.5가 높아질수록 초당 생성량이 늘어납니다. 입자 개수는 생성량뿐 아니라 수명에도 영향을 받습니다. 약 8초의 수명을 두는 이유와 수치에 상한을 두어 지나친 렌더링 비용을 막는 이유를 함께 생각합니다.
+
+                @Code(name: "AirQualityEntityFactory.swift", file: "04-02-AirQualityEntityFactory.swift", previousFile: "04-01-AirQualityEntityFactory.swift")
+
+            }
+            @Step {
+                `emissionDirection`, `speed`, `speedVariation`을 변경 표시대로 매핑 함수와 연결합니다. 기상 풍향은 바람이 불어오는 방향입니다. 북풍 0도라면 먼지는 남쪽 +Z, 동풍 90도라면 서쪽 -X로 이동합니다. `birthDirection = .world`로 방향의 월드 기준을 지정합니다.
+
+                `visualWindSpeed`는 실제 m/s를 그대로 넣지 않고 `0.035`배 후 상한을 둡니다. 빠르게 사라지는 입자 대신 움직임을 관찰하기 위한 표현입니다. 이 값은 물리 시뮬레이션의 정확도를 뜻하지 않습니다. 이제 입자 생성 파일이 4단계 최종 버전입니다.
+
+                @Code(name: "AirQualityEntityFactory.swift", file: "04-AirQualityEntityFactory.swift", previousFile: "04-02-AirQualityEntityFactory.swift")
+
+            }
+        }
+    }
+
+    @Section(title: "카메라 위치에 월드 앵커를 한 번 배치하기") {
+        @ContentAndMedia {
+            화면 위에 그리는 UI와 달리 월드 콘텐츠는 Entity → AnchorEntity → Scene 계층으로 연결합니다. 이 앱은 최초 배치 시점의 카메라 위치를 사용합니다. 사용자의 실제 키나 바닥 높이를 측정하는 것은 아닙니다.
+        }
+        @Steps {
+            @Step {
+                `AirQualityARView.swift`에서 비어 있던 Coordinator의 `place(_:)`를 변경 표시처럼 채웁니다. `currentFrame.camera.transform`은 카메라 로컬 좌표를 월드 좌표로 옮기는 4×4 행렬입니다. `columns.3`은 위치를 담습니다. 단위 행렬에서 이 열만 복사하면 앵커 위치는 현재 카메라 위치가 되고 축 방향은 월드 기준을 유지합니다.
+
+                카메라 행렬 전체를 복사하면 회전도 포함되어 방위 기반 풍향이 기기를 바라보는 방향에 따라 돌아갈 수 있습니다. `AnchorEntity(world:)` 아래 root를 넣고 `scene.addAnchor`로 등록합니다. 프레임마다 앵커를 카메라로 이동시키면 콘텐츠가 따라오므로 그렇게 하지 않습니다.
+
+                @Code(name: "AirQualityARView.swift", file: "04-AirQualityARView.swift", previousFile: "04-01-AirQualityARView.swift")
+
+            }
+            @Step {
+                기존 `Views/ContentView.swift`를 열고 AR 컨트롤러, 추적 상태를 추가한 뒤, 배경을 `AirQualityARView`로 변경합니다. 아래 이전 버전과 비교하며 `.onChange` 두 곳과 `placeSnapshot`, `refreshAndReposition`도 추가합니다.
+
+                데이터가 먼저 도착할 수도, 추적이 먼저 준비될 수도 있습니다. 두 조건을 모두 확인한 후 배치합니다. 새 Snapshot은 이미 배치된 root를 갱신하고, 새로고침 버튼은 현재 위치에서 재배치도 요청합니다. 수치 패널은 화면 공간의 UI, 입자는 월드 공간의 콘텐츠라는 차이를 확인합니다.
 
                 @Code(name: "ContentView.swift", file: "04-ContentView.swift", previousFile: "03-ContentView.swift")
+
             }
         }
     }
 
-    @Section(title: "미세먼지가 실제 공간에 고정되는지 확인하기") {
+    @Section(title: "이동과 회전으로 공간 고정 검증하기") {
         @ContentAndMedia {
-            시뮬레이터에서는 이 단계의 컴파일만 확인할 수 있고 카메라 추적이나 입자 배치는 검증할 수 없습니다. 밝고 바닥·벽의 무늬가 충분한 실제 공간에서 아이폰을 천천히 움직이면 ARKit이 특징점을 찾아 월드 좌표를 안정화합니다.
+            시뮬레이터에서 빌드가 성공해도 월드 추적이 검증된 것은 아닙니다. 무늬가 있는 밝은 공간에서 실제 ARKit 지원 기기로 확인합니다. 벽이나 바닥과의 충돌, 가림은 이번 실습에서 구현하지 않습니다.
         }
         @Steps {
             @Step {
-                Xcode 실행 대상을 실제 기기로 선택한 후 Command-R을 눌러 앱을 실행시키고, 카메라 권한을 허용합니다.
-                
-                @Image(source: "chapter2-4-3-1.png", alt: "chapter2-4-3-1")
+                TARGETS > AirAR > Info에서 `Privacy - Camera Usage Description`의 Type이 `String`, Value가 `환경 데이터를 주변 공간에 표시하기 위해 카메라를 사용합니다.`인지 확인합니다. 없다면 + 버튼으로 추가합니다. 실제 iPhone을 실행 대상으로 선택하고 Command-R을 누른 뒤 카메라 접근을 허용합니다. 위치는 `앱을 사용하는 동안 허용`을 선택합니다. 이미 허용했다면 창이 다시 나오지 않습니다.
+
+                @Image(source: "chapter2-4-3-1-highlighted.svg", alt: "TARGETS > AirAR > Info에서 `Privacy - Camera Usage Description`의 Type이 `String`, Value가 `환경 데이터를 주변 공간에 표시하기 위해 카메라를 사용합니다")
             }
             @Step {
-                화면의 코칭 안내가 사라지고 추적 준비 문구가 없어질 때까지 바닥과 벽을 천천히 비춥니다.
-                @Image(source: "chapter2-4-3-2.png", alt: "chapter2-4-3-2")
+                기기를 천천히 움직이며 코칭 화면이 사라지는지 확인합니다. 특징이 없는 벽, 어두운 공간, 빠른 회전에서는 추적이 제한될 수 있습니다. 네트워크 로딩이 끝났어도 추적이 준비되지 않으면 배치되지 않습니다.
+
+                @Image(source: "chapter2-4-3-2.png", alt: "기기를 천천히 움직이며 코칭 화면이 사라지는지 확인합니다")
             }
             @Step {
-                환경 데이터가 로드되면 황토색 입자가 사용자 주변에 나타나는지 확인합니다. 제자리에서 천천히 360도 회전하거나 몇 걸음 이동해도 입자 영역이 화면에 붙어 따라오지 않고 처음 배치된 실제 공간에 남아 있어야 합니다. 
-                
-                입자가 보이지 않으면 상단 환경 수치가 먼저 표시됐는지, 위치·카메라 권한이 허용됐는지와 AR 추적 안내가 사라졌는지 확인합니다. 빌드 오류가 있다면 새 Swift 파일 네 개의 AirAR Target Membership을 확인합니다.
-                
-                @Image(source: "chapter2-4-3-3.png", alt: "chapter2-4-3-3")
+                황토색 입자가 보이면 제자리에서 회전해 앞, 뒤, 옆을 확인하고 몇 걸음 이동합니다. 개별 입자는 바람과 노이즈 때문에 움직이지만 방출 영역은 처음 배치한 공간에 남아야 합니다. 새로고침을 누르면 새 카메라 위치에서 재배치될 수 있으므로 고정 여부는 버튼을 누르지 않고 확인합니다.
+
+                보이지 않으면 데이터 패널의 숫자, 위치, 카메라 권한, 추적 상태를 순서대로 확인합니다. 컴파일 오류가 있으면 새 파일 네 개의 File Inspector > Target Membership에서 `AirAR`를 선택했는지 확인합니다. 이 상태가 5단계의 출발점입니다.
+
+                @Image(source: "chapter2-4-3-3.png", alt: "황토색 입자가 보이면 제자리에서 회전해 앞, 뒤, 옆을 확인하고 몇 걸음 이동합니다")
             }
         }
     }

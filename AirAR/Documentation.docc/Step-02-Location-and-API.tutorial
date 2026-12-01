@@ -1,75 +1,71 @@
-@Tutorial(time: 40) {
-    @Intro(title: "2단계: 현재 위치로 기상·대기질 데이터 가져오기") {
-        Core Location으로 현재 좌표와 지역 이름을 얻고 Open-Meteo의 기상 API와 대기질 API를 동시에 호출합니다. 이 단계에서 추가하는 여덟 파일은 뒤 단계에서 화면과 증강현실이 계속 사용하는 실제 데이터 계층이며, 연습 후 삭제하는 코드는 없습니다.
+@Tutorial(time: 25) {
+    @Intro(title: "2단계: 위치에서 공간 표현까지 데이터 흐름 이해하기") {
+        Starter의 위치, API 코드를 읽고 환경 데이터가 AR의 입력이 되는 과정을 이해합니다. 이 단계에서는 여덟 파일을 새로 만들거나 전체 복사하지 않습니다. 기온, PM2.5, UV, 바람, 일출, 일몰이 어디서 만들어지고, 공간 표현에서 어떤 역할을 하는지 확인합니다.
 
-        @Image(source: "chapter1-2-3-1.png", alt: "chapter1-2-3-1")
+        @Image(source: "chapter1-2-3-1-highlighted.svg", alt: "2단계: 위치에서 공간 표현까지 데이터 흐름 이해하기")
     }
 
-    @Section(title: "API 응답과 앱에서 사용할 데이터 형태 만들기") {
+    @Section(title: "위치와 월드 좌표의 역할 구분하기") {
         @ContentAndMedia {
-            서버의 JSON 모양을 그대로 읽는 응답 구조와 앱 내부에서 사용하기 편한 데이터 구조를 분리합니다. 이렇게 하면 API 필드가 바뀌어도 화면과 증강현실 코드를 한꺼번에 수정하지 않아도 됩니다. `Models` 그룹에서 각 파일명의 Swift 파일을 만들고 각 코드 블록 전체를 입력합니다.
+            GPS의 위도, 경도는 해당 지역의 환경 데이터를 조회하는 입력입니다. 4단계의 ARKit 좌표는 카메라 주변 콘텐츠를 미터 단위로 배치하는 기준입니다. GPS 좌표를 그대로 Entity.position에 넣지 않습니다. 이 앱은 지리 좌표에 고정하는 Geo Tracking 실습이 아닙니다.
         }
         @Steps {
             @Step {
-                `AirQualityAPIResponse.swift`를 만들고 두 API의 JSON 키, 현재 관측값과 일출·일몰 배열을 해석하는 응답 구조를 추가합니다.
-
-                @Code(name: "AirQualityAPIResponse.swift", file: "02-AirQualityAPIResponse.swift")
-            }
-            @Step {
-                `AirQualityLevel.swift`를 만들고 온도·미세먼지·자외선 수치를 매우 좋음부터 매우 나쁨까지 다섯 단계로 바꾸는 기준과 표시 색상을 추가합니다.
-
-                @Code(name: "AirQualityLevel.swift", file: "02-AirQualityLevel.swift")
-            }
-            @Step {
-                `AirQualitySnapshot.swift`를 만들고 한 번의 요청으로 얻은 기온, PM2.5, UV, 바람, 일출·일몰을 하나로 묶습니다. 화면의 대기·로딩·성공·실패 상태도 함께 정의합니다.
-
-                @Code(name: "AirQualitySnapshot.swift", file: "02-AirQualitySnapshot.swift")
-            }
-            @Step {
-                `UserLocation.swift`를 만들고 API 요청에 사용할 위도·경도와 사용자 화면에 보여 줄 지역 이름을 하나로 묶습니다.
+                Starter의 `Models/UserLocation.swift`를 엽니다. `latitude`, `longitude`, `name`을 찾아 각각 위도, 경도, 표시할 지역 이름이라는 것을 확인합니다. 이 값은 실제 공간의 먼지 위치가 아니라 환경 데이터 요청 위치를 정합니다. 코드는 이미 있으므로 다시 추가하지 않습니다.
 
                 @Code(name: "UserLocation.swift", file: "02-UserLocation.swift")
-            }
-        }
-    }
 
-    @Section(title: "위치 권한과 Open-Meteo 요청 구현하기") {
-        @ContentAndMedia {
-            `Services` 그룹에는 위치와 네트워크 작업의 규칙을 선언하는 프로토콜 두 개와 실제 구현 두 개를 추가합니다. 프로토콜을 먼저 두면 단위 테스트에서 GPS와 실제 서버 대신 가짜 데이터를 넣을 수 있습니다. Open-Meteo는 API 키가 필요 없지만 앱 실행 중 인터넷 연결은 필요합니다.
-        }
-        @Steps {
-            @Step {
-                `AirQualityServiceProtocol.swift`를 만들고 좌표를 받아 환경 데이터를 돌려주는 비동기 함수와 사용자에게 보여 줄 네트워크 오류를 정의합니다.
-
-                @Code(name: "AirQualityServiceProtocol.swift", file: "02-AirQualityServiceProtocol.swift")
             }
             @Step {
-                `LocationServiceProtocol.swift`를 만들고 현재 위치 요청, 위치 설정 화면 열기와 권한 오류를 정의합니다.
-
-                @Code(name: "LocationServiceProtocol.swift", file: "02-LocationServiceProtocol.swift")
-            }
-            @Step {
-                `CoreLocationService.swift`를 만들고 사용 중 위치 권한 요청, 한 번의 위치 측정, 위도·경도를 시·구 단위 이름으로 바꾸는 역지오코딩을 구현합니다.
+                `Services/CoreLocationService.swift`에서 `requestWhenInUseAuthorization()`과 `requestLocation()`을 찾습니다. 앞의 호출은 위치 접근 허용을 요청하고 뒤의 호출은 위치를 한 번 측정합니다. 역지오코딩은 좌표를 지역 이름으로 바꿉니다. 3단계에서 ViewModel의 로딩을 연결하기 전에는 이 코드가 실행되지 않습니다.
 
                 @Code(name: "CoreLocationService.swift", file: "02-CoreLocationService.swift")
-            }
-            @Step {
-                `OpenMeteoAirQualityService.swift`를 만들고 같은 좌표로 Weather와 Air Quality 요청을 동시에 실행합니다. 두 응답을 하나의 `AirQualitySnapshot`으로 합치고 현지 일출·일몰 문자열은 비교 가능한 `Date`로 변환합니다.
 
-                @Code(name: "OpenMeteoAirQualityService.swift", file: "02-OpenMeteoAirQualityService.swift")
             }
         }
     }
 
-    @Section(title: "데이터 코드가 정상적으로 연결됐는지 확인하기") {
+    @Section(title: "API 응답에서 AR 입력 데이터 찾기") {
         @ContentAndMedia {
-            아직 `ContentView`가 서비스를 호출하지 않으므로 실행 화면은 1단계와 같은 것이 정상입니다. 이 체크포인트의 목적은 화면 작업 전에 모델과 서비스 여덟 파일이 서로 올바르게 연결됐는지 확인하는 것입니다.
+            Weather와 Air Quality API는 서로 다른 JSON을 반환합니다. 응답 형태를 읽는 DTO와 앱이 사용할 Snapshot을 구분하면 렌더링 코드가 네트워크 형식에 직접 의존하지 않습니다. Open-Meteo는 여기서 API 키 입력 없이 사용하며 인터넷 연결은 필요합니다.
         }
         @Steps {
             @Step {
-                Command-B를 눌러 앱을 빌드합니다. `Cannot find type in scope`가 나오면 오류에 표시된 타입의 파일 이름, 코드 전체 복사 여부와 AirAR Target Membership을 확인합니다. `Build Succeeded`가 표시되면 2단계를 통과했습니다. 이 단계에서는 URL을 Safari에 직접 입력하거나 별도 화면을 만들 필요가 없습니다. 다음 단계의 ViewModel이 현재 좌표를 서비스에 전달하고 결과를 화면에 연결합니다.
-                
-                @Image(source: "chapter1-2-3-1.png", alt: "chapter1-2-3-1")
+                `Services/OpenMeteoAirQualityService.swift`의 `fetchCurrentAirQuality`를 찾습니다. 전달받은 같은 위도, 경도로 두 요청을 구성하고 결과를 합치는 부분을 읽습니다. URL이나 좌표를 직접 붙여 넣지 않습니다. 현재 위치가 요청할 때마다 자동으로 전달됩니다. `wind_speed_unit=ms`는 풍속 단위를 m/s로 맞추는 설정입니다.
+
+                @Code(name: "OpenMeteoAirQualityService.swift", file: "02-OpenMeteoAirQualityService.swift")
+
+            }
+            @Step {
+                `Models/AirQualityAPIResponse.swift`의 `CodingKeys`를 확인합니다. JSON의 `pm2_5`, `uv_index`, `wind_direction_10m`이 Swift 속성으로 변환됩니다. `Services/AirQualityServiceProtocol.swift`와 `LocationServiceProtocol.swift`는 호출 규칙을 선언하고, 실제 위치와 네트워크 구현을 테스트용 구현으로 바꿀 수 있게 합니다.
+
+                @Code(name: "AirQualityAPIResponse.swift", file: "02-AirQualityAPIResponse.swift")
+
+            }
+            @Step {
+                `Models/AirQualitySnapshot.swift`를 엽니다. `pm25`는 4단계 입자 생성량, `windSpeed`와 `windDirection`은 입자 이동, `uvIndex`는 5단계 태양 표현의 세기에 사용합니다. `sunrise`와 `sunset`은 태양 그룹의 표시 조건입니다. `isSunVisible(at:)`은 일출 이상, 일몰 미만인지 비교합니다.
+
+                여기서 바람과 대기질은 서버의 모델 기반 값입니다. 입자 한 개를 실제 먼지 한 개로 해석하지 않습니다. 학습용 크기, 속도 매핑을 거쳐 주변 공간에서 알아보기 쉽게 표현합니다.
+
+                @Code(name: "AirQualitySnapshot.swift", file: "02-AirQualitySnapshot.swift")
+
+            }
+        }
+    }
+
+    @Section(title: "데이터와 표현의 경계 확인하기") {
+        @ContentAndMedia {
+            2단계는 제공된 기반 코드를 이해하는 단계입니다. 데이터 계층을 다시 작성하는 데 시간을 쓰기보다 이후 공간 표현에서 사용할 값과 단위를 확인합니다.
+        }
+        @Steps {
+            @Step {
+                Command-B로 빌드합니다. `Build Succeeded`가 표시되면 다음으로 이동합니다. 아래 이미지는 기존 데이터 계층을 빌드한 화면이며 파일 정렬과 경고 수는 Xcode 버전에 따라 달라도 됩니다. Starter에 파일을 중복 추가하면 타입 중복 오류가 생길 수 있습니다.
+
+                @Image(source: "chapter1-2-3-1-highlighted.svg", alt: "Command-B로 빌드합니다")
+            }
+            @Step {
+                다음 질문을 설명할 수 있는지 확인합니다. 위도, 경도와 AR 월드의 x, y, z는 왜 다른가요? 북풍은 먼지를 어느 쪽으로 이동시켜야 하나요? 태양을 숨기는 조건과 UV 세기를 바꾸는 조건은 같은가요? 답은 각각 지역 조회와 미터 단위 배치의 차이, 남쪽 이동, 일출, 일몰과 UV Index의 서로 다른 역할입니다. 실제 숫자 확인은 3단계에서 진행합니다.
+
             }
         }
     }

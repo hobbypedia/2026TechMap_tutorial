@@ -1,0 +1,26 @@
+.code-listing { position: relative; }
+.airar-copy-toolbar, .airar-copy-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 12px;
+  background: var(--color-fill, #fff);
+}
+.airar-copy-toolbar {
+  position: sticky;
+  top: 64px;
+  z-index: 5;
+  border-bottom: 1px solid var(--color-grid, #888);
+}
+.airar-copy-toolbar[hidden], .airar-copy-footer[hidden] { display: none; }
+.airar-copy-code {
+  padding: 7px 12px;
+  border: 1px solid #888;
+  border-radius: 7px;
+  background: var(--color-fill, #fff);
+  color: var(--color-figure-blue, #0066cc);
+  font: 600 13px/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+.airar-copy-code:hover { background: var(--color-fill-secondary, #eee); }
+.airar-copy-code:focus-visible { outline: 3px solid #007aff; outline-offset: 2px; }
+.airar-copy-code:disabled { cursor: wait; opacity: .7; }

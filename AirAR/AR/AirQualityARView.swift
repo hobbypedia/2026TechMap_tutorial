@@ -31,7 +31,7 @@ final class ARExperienceController: ObservableObject {
 }
 
 /// Starts an ARKit session and places RealityKit content around the user in a gravity- and north-aligned world.
-/// ARKit 세션을 시작하고 RealityKit 콘텐츠를 사용자 주변의 중력·북쪽 정렬 월드 공간에 배치합니다.
+/// ARKit 세션을 시작하고 RealityKit 콘텐츠를 사용자 주변의 중력, 북쪽 정렬 월드 공간에 배치합니다.
 struct AirQualityARView: UIViewRepresentable {
     @ObservedObject var controller: ARExperienceController
     @Binding var sessionState: ARSessionState
@@ -46,7 +46,7 @@ struct AirQualityARView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> ARView {
-        let arView = ARView(frame: .zero)
+        let arView = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
         let lensFlareView = SolarLensFlareView()
         lensFlareView.translatesAutoresizingMaskIntoConstraints = false
         arView.addSubview(lensFlareView)
@@ -178,7 +178,7 @@ struct AirQualityARView: UIViewRepresentable {
         }
 
         /// Keeps the anchor aligned with world cardinal directions and moves only its position to the current camera.
-        /// 앵커 축을 월드의 동·서·남·북과 일치시키고 위치만 현재 카메라로 옮깁니다.
+        /// 앵커 축을 월드의 동, 서, 남, 북과 일치시키고 위치만 현재 카메라로 옮깁니다.
         private func makeEnvironmentTransform(from cameraTransform: simd_float4x4) -> simd_float4x4 {
             var transform = matrix_identity_float4x4
             transform.columns.3 = cameraTransform.columns.3
@@ -311,7 +311,7 @@ struct AirQualityARView: UIViewRepresentable {
         @MainActor
         private func updateParticleSimulationIfNeeded() {
             // Update particle components only when the requested play/pause state changes.
-            // 요청된 재생·일시 정지 상태가 바뀔 때만 파티클 컴포넌트를 갱신합니다.
+            // 요청된 재생, 일시 정지 상태가 바뀔 때만 파티클 컴포넌트를 갱신합니다.
             guard appliedAnimationsEnabled != animationsEnabled else { return }
             for entity in particleEmitters {
                 guard var component = entity.components[ParticleEmitterComponent.self] else { continue }
