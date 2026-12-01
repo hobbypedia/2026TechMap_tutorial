@@ -1,29 +1,33 @@
-@Tutorial(time: 45) {
+@Tutorial(time: 45, projectFiles: "AirAR-Step-04-Starter.zip") {
     @Intro(title: "4단계: 미세먼지를 실제 공간에 띄우기") {
         ARKit으로 중력과 북쪽이 정렬된 증강현실 공간을 만들고, 미세먼지 농도와 바람을 RealityKit 입자로 표현합니다. 이 단계가 끝나면 아이폰 카메라 화면의 360도 주변에 황토색 먼지가 나타나고 처음 배치된 실제 위치에 남습니다.
+
+        시작하기 전에 Download Project 버튼으로 이 단계의 starter project를 내려받고 압축을 풉니다. 폴더 안의 `AirAR.xcodeproj`를 열고 AirAR Target > Signing & Capabilities에서 자신의 Team과 고유한 Bundle Identifier를 설정합니다. 각 Step에서 파란색으로 강조된 코드만 추가하거나 수정합니다. 작성 위치는 파일의 `TODO` 주석으로 표시되어 있으며, 해당 부분을 완성하기 전에는 빌드 오류가 발생할 수 있습니다.
+
+        스타터에는 3단계까지 완성한 데이터 화면과 모델·서비스가 포함되어 있습니다. 이전 프로젝트로 계속하려면 스타터의 `AR` 폴더를 복사하고 AirAR Target Membership을 확인합니다. `ContentView.swift`는 새로 만들지 않고 기존 파일에 강조된 변경 사항을 반영합니다.
 
         @Image(source: "chapter2-4.png", alt: "chapter2-4")
     }
 
     @Section(title: "카메라 추적 상태와 미세먼지 움직임 계산하기") {
         @ContentAndMedia {
-            `AR` 그룹에 아래 파일을 추가합니다. ARKit은 카메라와 모션 센서로 기기의 위치·방향을 추적하고, RealityKit은 계산된 월드 좌표에 입자를 그립니다. PM2.5가 높을수록 입자가 많아지고, 기상 풍향은 공기가 불어오는 방향이므로 입자 이동에는 반대 방향을 사용합니다.
+            Starter project의 `AR` 그룹에서 각 파일을 열고 `TODO` 위치에 강조된 코드만 추가합니다. 비강조 코드는 이미 제공됩니다. ARKit은 카메라와 모션 센서로 기기의 위치·방향을 추적하고, RealityKit은 계산된 월드 좌표에 입자를 그립니다. PM2.5가 높을수록 입자가 많아지고, 기상 풍향은 공기가 불어오는 방향이므로 입자 이동에는 반대 방향을 사용합니다.
         }
         @Steps {
             @Step {
-                `ARSessionState.swift`를 만들고 ARKit의 추적 준비·제한·정상 상태를 SwiftUI 안내 문구에 사용할 단순한 값으로 변환합니다.
+                `ARSessionState.swift`의 `isReadyForPlacement`에 `self == .trackingNormal`을 추가합니다. `map(_:)`에는 `.normal`을 `.trackingNormal`로, `.notAvailable`을 `.unavailable`로 변환하는 두 분기를 추가합니다. 제한 상태별 안내 문구는 제공됩니다.
 
-                @Code(name: "ARSessionState.swift", file: "04-ARSessionState.swift")
+                @Code(name: "ARSessionState.swift", file: "04-ARSessionState.swift", previousFile: "04-ARSessionState-HighlightBase.swift")
             }
             @Step {
-                `AirQualityVisualizationMapper.swift`를 만들고 PM2.5 농도를 초당 입자 생성량으로, 풍향·풍속을 RealityKit 좌표계의 이동 벡터로 변환합니다.
+                `AirQualityVisualizationMapper.swift`의 `particleBirthRate`에 강조된 농도 제한·임계값 분기와 생성량 반환 코드를 추가합니다. `windTravelDirection`에서는 각도를 라디안으로 바꾼 뒤 `SIMD2<Float>(-sin(radians), cos(radians))`를 반환합니다. `visualWindSpeed`에는 표시용 속도의 배율과 상한 계산을, `emitterDirection`에는 수평 벡터를 월드 X/Z 좌표로 확장하는 코드를 추가합니다.
 
-                @Code(name: "AirQualityVisualizationMapper.swift", file: "04-AirQualityVisualizationMapper.swift")
+                @Code(name: "AirQualityVisualizationMapper.swift", file: "04-AirQualityVisualizationMapper.swift", previousFile: "04-AirQualityVisualizationMapper-HighlightBase.swift")
             }
             @Step {
-                `AirQualityEntityFactory.swift`를 만들고 사용자의 앞쪽뿐 아니라 뒤와 옆에서도 입자가 보이도록 구형 방출 영역을 가진 반투명 황토색 파티클 Entity를 생성합니다.
+                `AirQualityEntityFactory.swift`의 `makeDustField`에서 강조된 방출 설정을 추가합니다. `emitterShape`는 `.sphere`, `birthLocation`은 `.volume`, `birthDirection`은 `.world`로 지정합니다. 방출 영역 크기에 반경을, `emissionDirection`에 변환한 풍향을, `speed`에 표시용 풍속을 연결합니다. `mainEmitter.birthRate`에 PM2.5 변환 결과를 넣고 마지막에 `emitterEntity.components.set(component)`로 적용합니다. 입자의 크기·색상·수명과 기타 설정은 제공됩니다.
 
-                @Code(name: "AirQualityEntityFactory.swift", file: "04-AirQualityEntityFactory.swift")
+                @Code(name: "AirQualityEntityFactory.swift", file: "04-AirQualityEntityFactory.swift", previousFile: "04-AirQualityEntityFactory-HighlightBase.swift")
             }
         }
     }
@@ -34,12 +38,12 @@
         }
         @Steps {
             @Step {
-                `AirQualityARView.swift`를 `AR` 그룹에 만들고 카메라 세션 시작, 코칭 오버레이, 추적 상태 전달, 월드 앵커와 파티클 배치를 담당하는 전체 코드를 추가합니다.
+                `AirQualityARView.swift`의 `makeUIView`에서 `configuration.worldAlignment = .gravityAndHeading`과 세션 실행 코드를 추가합니다. `place(_:)`에서는 단위 행렬의 네 번째 열에 카메라 위치를 복사해 `AnchorEntity(world:)`를 만들고, 생성한 시각화 루트를 앵커에 추가한 뒤 장면에 등록합니다. `cameraDidChangeTrackingState`에는 추적 상태를 `ARSessionState.map`으로 변환하고 메인 큐로 전달하는 코드를 추가합니다. 코칭 오버레이·수명 관리·일시 정지는 제공됩니다.
 
-                @Code(name: "AirQualityARView.swift", file: "04-AirQualityARView.swift")
+                @Code(name: "AirQualityARView.swift", file: "04-AirQualityARView.swift", previousFile: "04-AirQualityARView-HighlightBase.swift")
             }
             @Step {
-                기존 `ContentView.swift` 전체를 아래 코드로 교체합니다. 3단계의 상태 패널과 오류·새로고침 기능은 유지하고, 배경만 증강현실 카메라 화면으로 바뀝니다.
+                기존 `ContentView.swift`에서 3단계와 비교해 강조된 부분만 추가·수정합니다. `arController`, `sessionState`, `reduceMotion` 속성을 추가하고 그라데이션 배경을 `AirQualityARView`로 바꿉니다. 새로고침 버튼을 `refreshAndReposition`에 연결하고, 데이터와 추적 상태의 `.onChange`에서 배치·갱신을 요청합니다. `placeSnapshot()`은 데이터가 있고 추적이 정상일 때만 배치하며, `refreshAndReposition()`은 데이터 새로고침과 배치를 연결합니다. 기존 상태 패널·오류·권한 설정 버튼은 유지합니다.
 
                 @Code(name: "ContentView.swift", file: "04-ContentView.swift", previousFile: "03-ContentView.swift")
             }
@@ -52,20 +56,20 @@
         }
         @Steps {
             @Step {
-                Xcode 실행 대상을 실제 기기로 선택한 후 Command-R을 눌러 앱을 실행시키고, 카메라 권한을 허용합니다.
-                
-                @Image(source: "chapter2-4-3-1.png", alt: "chapter2-4-3-1")
+                Xcode 실행 대상을 실제 기기로 선택한 후 Command-R을 눌러 앱을 실행시키고, 카메라 권한 창의 빨간 박스 1에 표시한 `허용`을 누릅니다.
+
+                @Image(source: "chapter2-4-3-1-annotated.svg", alt: "빨간 박스: 1. 카메라 접근 허용")
             }
             @Step {
-                화면의 코칭 안내가 사라지고 추적 준비 문구가 없어질 때까지 바닥과 벽을 천천히 비춥니다.
-                @Image(source: "chapter2-4-3-2.png", alt: "chapter2-4-3-2")
+                화면의 코칭 안내가 사라지고 추적 준비 문구가 없어질 때까지 바닥과 벽을 천천히 비춥니다. 빨간 박스 1의 코칭 안내는 추적을 준비하는 상태입니다. 2의 환경 수치가 로드되어도 추적 준비가 끝날 때까지 기다립니다.
+                @Image(source: "chapter2-4-3-2-annotated.svg", alt: "빨간 박스: 1. 기기를 천천히 움직여 추적 준비 / 2. 환경 데이터 로드 확인")
             }
             @Step {
-                환경 데이터가 로드되면 황토색 입자가 사용자 주변에 나타나는지 확인합니다. 제자리에서 천천히 360도 회전하거나 몇 걸음 이동해도 입자 영역이 화면에 붙어 따라오지 않고 처음 배치된 실제 공간에 남아 있어야 합니다. 
-                
-                입자가 보이지 않으면 상단 환경 수치가 먼저 표시됐는지, 위치·카메라 권한이 허용됐는지와 AR 추적 안내가 사라졌는지 확인합니다. 빌드 오류가 있다면 새 Swift 파일 네 개의 AirAR Target Membership을 확인합니다.
-                
-                @Image(source: "chapter2-4-3-3.png", alt: "chapter2-4-3-3")
+                빨간 박스 1에서 PM2.5 수치를, 2와 3에서 황토색 입자가 나타나는 위치를 확인합니다. 환경 데이터가 로드되면 황토색 입자가 사용자 주변에 나타나는지 확인합니다. 제자리에서 천천히 360도 회전하거나 몇 걸음 이동해도 입자 영역이 화면에 붙어 따라오지 않고 처음 배치된 실제 공간에 남아 있어야 합니다.
+
+                입자가 보이지 않으면 상단 환경 수치가 먼저 표시됐는지, 위치·카메라 권한이 허용됐는지와 AR 추적 안내가 사라졌는지 확인합니다. 빌드 오류가 있다면 실습용 AR 파일의 `TODO` 작성 완료 여부와 AirAR Target Membership을 확인합니다.
+
+                @Image(source: "chapter2-4-3-3-annotated.svg", alt: "빨간 박스: 1. PM2.5 데이터 표시 / 2. 공간에 표시된 먼지 입자 / 3. 이동하며 입자 영역 고정 확인")
             }
         }
     }
