@@ -1,72 +1,70 @@
-@Tutorial(time: 30) {
-    @Intro(title: "3단계: 받은 환경 데이터를 앱 화면에 표시하기") {
-        위치와 네트워크 작업을 화면 상태 처리 코드에 연결하고 현재 지역 이름, 기온, 미세먼지와 자외선을 표시합니다. 이 단계가 끝나면 자신의 아이폰에서 현재 위치의 실제 환경 수치를 새로고침할 수 있습니다.
+@Tutorial(time: 20) {
+    @Intro(title: "3단계: 제공된 화면에 데이터 로딩과 새로고침 연결하기") {
+        Starter의 기본 UI와 ViewModel을 재사용합니다. `ContentView.swift`에 생명주기 연결과 버튼 동작만 추가하여 실제 수치를 표시합니다. 환경 데이터가 준비되었다는 상태는 이후 AR 추적 상태와 함께 콘텐츠 배치의 조건이 됩니다.
 
-        @Image(source: "chapter1-3.png", alt: "chapter1-3")
+        @Image(source: "chapter1-3.png", alt: "3단계: 제공된 화면에 데이터 로딩과 새로고침 연결하기")
     }
 
-    @Section(title: "로딩·성공·오류를 관리하는 화면 상태 만들기") {
+    @Section(title: "제공된 화면과 상태 읽기") {
         @ContentAndMedia {
-            `ViewModels` 그룹에 두 파일을 추가합니다. ViewModel은 위치를 요청한 뒤 환경 데이터를 받아 로딩·성공·실패 상태를 갱신합니다. 사용자가 새로고침을 빠르게 여러 번 눌렀을 때 이전 작업을 취소하는 처리도 화면 코드와 분리해 관리합니다.
+            이 단계에서는 새 파일을 만들지 않습니다. `Views/MetricView.swift`, `Views/AirQualityStatusPanel.swift`, `ViewModels/AirQualityMetricViewModel.swift`, `ViewModels/AirQualityViewModel.swift`는 Starter에 이미 포함되어 있습니다.
         }
         @Steps {
             @Step {
-                `AirQualityMetricViewModel.swift`를 만들고 상단의 환경 수치 한 칸에 필요한 제목, 값, 단위, 상태 문구와 색상을 묶습니다.
+                `Views/ContentView.swift`를 열고 `@StateObject private var viewModel`과 초기화 코드를 확인합니다. SwiftUI가 body를 다시 계산해도 같은 ViewModel이 유지됩니다. `AirQualityStatusPanel`은 지역 이름, 표시 수치, 로딩 여부, 오류 문구를 ViewModel에서 받습니다. 화면이 데이터 가공이나 네트워크 요청을 직접 하지 않도록 나눈 구조입니다.
 
-                @Code(name: "AirQualityMetricViewModel.swift", file: "03-AirQualityMetricViewModel.swift")
+                @Code(name: "ContentView.swift", file: "00-ContentView.swift")
+
             }
             @Step {
-                `AirQualityViewModel.swift`를 만들고 위치 서비스와 Open-Meteo 서비스를 순서대로 호출하는 전체 로직을 추가합니다. 권한 거부, 네트워크 오류, 작업 취소와 설정 화면 이동도 이 파일에서 처리합니다.
+                `AirQualityViewModel.swift`에서 `load()`, `refresh()`, `cancel()`을 찾습니다. `load`는 중복 로딩을 피하며 최초 요청을 시작하고 `refresh`는 이전 요청을 취소한 뒤 새 요청을 시작합니다. `cancel`은 화면을 떠날 때 작업을 정리합니다. 로딩, 실패, 성공은 화면 상태이고, 4단계의 AR 카메라 추적 준비 여부와는 별개입니다.
 
                 @Code(name: "AirQualityViewModel.swift", file: "03-AirQualityViewModel.swift")
+
             }
         }
     }
 
-    @Section(title: "지역 이름과 세 가지 환경 수치를 화면에 연결하기") {
+    @Section(title: "화면 생명주기와 버튼을 작은 변경으로 연결하기") {
         @ContentAndMedia {
-            `Views` 그룹에 재사용 가능한 표시용 View 두 개를 추가합니다. 마지막에는 Xcode가 만든 기존 `ContentView.swift`의 내용을 전부 교체합니다. 새 `ContentView.swift`를 하나 더 만들면 같은 타입이 중복되므로 기존 파일을 사용합니다.
+            코드 패널은 매 Step의 파일 전체를 보여 주지만 새로 추가되거나 바뀐 줄을 중심으로 따라갑니다. 파일 전체 교체는 결과를 비교하거나 복구할 때 사용할 수 있습니다. 기존 파일에 같은 선언을 중복 추가하지 않습니다.
         }
         @Steps {
             @Step {
-                `MetricView.swift`를 만들고 제목, 수치, 단위와 환경 상태를 세로로 배치하는 한 칸짜리 View를 추가합니다.
+                `ContentView.swift`에서 body의 가장 바깥 `ZStack`이 닫힌 뒤, body가 닫히기 전에 `.onAppear(perform: viewModel.load)`와 `.onDisappear(perform: viewModel.cancel)`을 추가합니다. 아래 변경 표시와 위치를 비교합니다. body 안에서 직접 load를 호출하면 화면 갱신 때마다 요청할 수 있으므로 화면이 나타나는 시점에 연결합니다.
 
-                @Code(name: "MetricView.swift", file: "03-MetricView.swift")
+                Command-R로 실행하면 위치 요청과 로딩이 시작되어야 합니다. 아직 새로고침 버튼의 빈 동작은 다음 Step에서 연결합니다.
+
+                @Code(name: "ContentView.swift", file: "03-01-ContentView.swift", previousFile: "00-ContentView.swift")
+
             }
             @Step {
-                `AirQualityStatusPanel.swift`를 만들고 현재 지역 이름 아래에 온도·미세먼지·자외선 세 칸을 한 줄로 배치합니다.
+                같은 파일의 `Button(action: {})`를 `Button(action: viewModel.refresh)`로 변경합니다. `.disabled(viewModel.isLoading)`은 제공된 채로 둡니다. 기존 위치 설정 버튼은 `shouldShowLocationSettings`가 참일 때 나타납니다. 이 작은 연결로 제공된 서비스, 상태, UI가 하나의 흐름으로 동작합니다.
 
-                @Code(name: "AirQualityStatusPanel.swift", file: "03-AirQualityStatusPanel.swift")
-            }
-            @Step {
-                기존 `ContentView.swift`의 내용을 모두 선택해 아래 코드로 교체합니다. 이 화면은 ViewModel을 한 번만 생성하고, 처음 나타날 때 데이터를 불러오며 로딩 표시·오류 안내·설정·새로고침 버튼을 상태에 맞춰 보여 줍니다.
+                @Code(name: "ContentView.swift", file: "03-ContentView.swift", previousFile: "03-01-ContentView.swift")
 
-                @Code(name: "ContentView.swift", file: "03-ContentView.swift")
             }
         }
     }
 
-    @Section(title: "내 위치의 실제 수치가 표시되는지 확인하기") {
+    @Section(title: "실제 수치와 오류 복구 확인하기") {
         @ContentAndMedia {
-            시뮬레이터에서는 상단 메뉴의 Features > Location에서 Apple 또는 Custom Location을 선택해야 좌표가 들어옵니다. 실제 기기에서는 앱을 사용하는 동안 위치 권한을 허용하고 인터넷 연결을 유지합니다. 처음 요청은 위치 측정과 지역 이름 변환 때문에 잠시 걸릴 수 있습니다.
+            실제 기기에서는 위치 서비스와 인터넷 연결을 켭니다. 시뮬레이터라면 Simulator 상단 Features > Location > Apple을 선택하거나 Custom Location의 Latitude에 `37.5665`, Longitude에 `126.9780`을 입력합니다. 이는 서울시청 부근 예시이며 실제 기기 위치와 다를 수 있습니다.
         }
         @Steps {
             @Step {
-                Command-R로 앱을 실행한 후, 위치 권한 창에서 `앱을 사용하는 동안 허용`을 선택합니다. 
-                
-                @Image(source: "chapter1-3-3-1.png", alt: "chapter1-3-3-1")
+                실행 대상을 선택하고 Command-R을 누릅니다. 위치 권한 창에서 `앱을 사용하는 동안 허용`을 선택합니다. 이미 허용했다면 창이 다시 나오지 않습니다. 카메라는 아직 사용하지 않습니다.
+
+                @Image(source: "chapter1-3-3-1-highlighted.svg", alt: "실행 대상을 선택하고 Command-R을 누릅니다")
             }
             @Step {
-                로딩 표시가 사라진 뒤 지역 이름과 온도·미세먼지·자외선 숫자, 단위와 상태 문구가 표시되는지 확인합니다. 새로고침 버튼을 눌렀을 때, 다시 로딩된 뒤 수치가 나타나는지 확인합니다. 
-                
-                권한을 거부했다면 한국어 오류 안내와 `위치 설정 열기` 버튼이 나타나야 하며, 설정에서 권한을 변경한 뒤 재시도할 수 있어야 합니다.
-                
-                @Image(source: "chapter1-3-3-2.png", alt: "chapter1-3-3-2")
+                로딩이 끝나면 지역 이름과 세 수치가 표시되는지 확인합니다. 새로고침을 눌러 로딩 후 패널이 복구되는지도 확인합니다. 같은 데이터가 반환되면 숫자가 그대로일 수 있습니다. 권한 거부 시 `위치 설정 열기`를 눌러 위치 접근을 `앱을 사용하는 동안`으로 바꾸고 앱으로 돌아와 새로고침합니다.
+
+                @Image(source: "chapter1-3-3-2-highlighted.svg", alt: "로딩이 끝나면 지역 이름과 세 수치가 표시되는지 확인합니다")
             }
             @Step {
-                실제 수치가 나타나고 새로고침과 오류 안내가 동작하면 3단계를 통과했습니다. 지금부터는 이 앱을 삭제하지 않고 같은 프로젝트에 증강현실 화면을 추가합니다.
-                
-                @Image(source: "chapter1-3-3-2.png", alt: "chapter1-3-3-2")
+                이제 실제 수치를 화면에서 확인할 수 있습니다. 같은 Starter 프로젝트를 계속 사용합니다. 다음 단계에서는 준비된 Snapshot을 월드 좌표에 배치하며, 데이터가 준비되는 시점과 AR 추적이 준비되는 시점이 다를 수 있음을 처리합니다.
+
             }
         }
     }

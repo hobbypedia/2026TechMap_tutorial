@@ -91,7 +91,7 @@ final class OpenMeteoAirQualityService: AirQualityServiceProtocol, @unchecked Se
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
         // Interpret local sunrise and sunset in the response time zone, not the device time zone.
-        // 현지 일출·일몰을 기기 시간대가 아닌 응답에 포함된 시간대로 해석합니다.
+        // 현지 일출, 일몰을 기기 시간대가 아닌 응답에 포함된 시간대로 해석합니다.
         formatter.timeZone = TimeZone(identifier: response.timezone)
             ?? TimeZone(secondsFromGMT: response.utcOffsetSeconds)
 

@@ -46,7 +46,7 @@ struct AirQualitySnapshot: Equatable, Sendable {
     /// Shows the sun only at or after sunrise and before sunset.
     /// 현재 시각이 일출 이상, 일몰 미만일 때만 태양 시각화를 표시합니다.
     /// Treats test data without sunrise or sunset as daytime to preserve existing behavior.
-    /// 일출·일몰이 없는 테스트 데이터는 기존 동작을 유지하도록 낮으로 간주합니다.
+    /// 일출, 일몰이 없는 테스트 데이터는 기존 동작을 유지하도록 낮으로 간주합니다.
     func isSunVisible(at date: Date = Date()) -> Bool {
         guard let sunrise, let sunset else { return true }
         return date >= sunrise && date < sunset

@@ -30,11 +30,18 @@ jobs:
       - name: Generate original assets
         run: python3 Scripts/generate_assets.py
 
+      - name: Prepare starter and progressive code listings
+        run: |
+          python3 Scripts/prepare_tutorial.py
+
       - name: Verify tutorial source copies
         run: bash Scripts/verify_tutorial_sources.sh
 
       - name: Verify runnable tutorial checkpoints
         run: bash Scripts/verify_tutorial_checkpoints.sh
+
+      - name: Verify progressive spatial computing exercises
+        run: python3 Scripts/verify_tutorial_progression.py
 
       - name: Build DocC archive
         run: |
@@ -59,6 +66,10 @@ jobs:
             --output-path "$RUNNER_TEMP/site" \
             --hosting-base-path "$REPOSITORY_NAME"
           cp Scripts/docc-root-redirect.html "$RUNNER_TEMP/site/index.html"
+          mkdir -p "$RUNNER_TEMP/site/downloads"
+          cp .build/tutorial/AirAR-Starter.zip "$RUNNER_TEMP/site/downloads/"
+          python3 Scripts/enhance_docc.py "$RUNNER_TEMP/site"
+          python3 Scripts/verify_docc_site.py "$RUNNER_TEMP/site"
           touch "$RUNNER_TEMP/site/.nojekyll"
 
       - name: Upload Pages artifact

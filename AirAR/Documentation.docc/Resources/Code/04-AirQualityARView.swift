@@ -39,7 +39,7 @@ struct AirQualityARView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> ARView {
-        let arView = ARView(frame: .zero)
+        let arView = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
         context.coordinator.connect(to: arView)
 
         guard ARWorldTrackingConfiguration.isSupported else {
@@ -177,7 +177,7 @@ struct AirQualityARView: UIViewRepresentable {
         @MainActor
         private func updateParticleSimulationIfNeeded() {
             // Update particle components only when the requested play/pause state changes.
-            // 요청된 재생·일시 정지 상태가 바뀔 때만 파티클 컴포넌트를 갱신합니다.
+            // 요청된 재생, 일시 정지 상태가 바뀔 때만 파티클 컴포넌트를 갱신합니다.
             guard appliedAnimationsEnabled != animationsEnabled else { return }
             for entity in particleEmitters {
                 guard var component = entity.components[
