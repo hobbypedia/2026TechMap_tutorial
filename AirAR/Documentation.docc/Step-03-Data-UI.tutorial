@@ -1,47 +1,53 @@
-@Tutorial(time: 30) {
+@Tutorial(time: 30, projectFiles: "AirAR-Step-03-Starter.zip") {
     @Intro(title: "3단계: 받은 환경 데이터를 앱 화면에 표시하기") {
         위치와 네트워크 작업을 화면 상태 처리 코드에 연결하고 현재 지역 이름, 기온, 미세먼지와 자외선을 표시합니다. 이 단계가 끝나면 자신의 아이폰에서 현재 위치의 실제 환경 수치를 새로고침할 수 있습니다.
+
+        시작하기 전에 Download Project 버튼으로 이 단계의 starter project를 내려받고 압축을 풉니다. 폴더 안의 `AirAR.xcodeproj`를 열고, 각 Step에서 강조된 코드만 추가하거나 수정합니다. 작성 위치는 파일의 `TODO` 주석으로 표시되어 있으며, 해당 부분을 완성하기 전에는 빌드 오류가 발생할 수 있습니다.
 
         @Image(source: "chapter1-3.png", alt: "chapter1-3")
     }
 
     @Section(title: "로딩·성공·오류를 관리하는 화면 상태 만들기") {
         @ContentAndMedia {
-            `ViewModels` 그룹에 두 파일을 추가합니다. ViewModel은 위치를 요청한 뒤 환경 데이터를 받아 로딩·성공·실패 상태를 갱신합니다. 사용자가 새로고침을 빠르게 여러 번 눌렀을 때 이전 작업을 취소하는 처리도 화면 코드와 분리해 관리합니다.
+            Starter project의 `ViewModels` 그룹에 있는 파일을 엽니다. 강조되지 않은 코드는 이미 제공되어 있으므로, 각 Step에서 파란색으로 강조된 부분만 추가하거나 수정해 환경 데이터를 화면 상태에 연결합니다.
         }
         @Steps {
             @Step {
-                `AirQualityMetricViewModel.swift`를 만들고 상단의 환경 수치 한 칸에 필요한 제목, 값, 단위, 상태 문구와 색상을 묶습니다.
+                `AirQualityMetricViewModel.swift`의 `id` 아래에 강조된 속성을 추가합니다. 제목을 담는 `title`, 표시용 수치 문자열인 `value`, VoiceOver가 읽을 설명인 `accessibilityValue`, SF Symbols 아이콘 이름인 `symbol`을 선언합니다. 환경 등급을 담는 `level`은 등급이 없는 온도도 표현할 수 있도록 `AirQualityLevel?`로 선언합니다.
 
-                @Code(name: "AirQualityMetricViewModel.swift", file: "03-AirQualityMetricViewModel.swift")
+                @Code(name: "AirQualityMetricViewModel.swift", file: "03-AirQualityMetricViewModel.swift", previousFile: "03-AirQualityMetricViewModel-HighlightBase.swift")
             }
             @Step {
-                `AirQualityViewModel.swift`를 만들고 위치 서비스와 Open-Meteo 서비스를 순서대로 호출하는 전체 로직을 추가합니다. 권한 거부, 네트워크 오류, 작업 취소와 설정 화면 이동도 이 파일에서 처리합니다.
+                `AirQualityViewModel.swift`에 강조된 `@Published` 속성을 추가합니다. `loadState`의 초깃값은 `.idle`, `shouldShowLocationSettings`의 초깃값은 `false`로 지정하고, `snapshot`은 조회 결과를 담을 옵셔널로 선언합니다. `metrics`에서는 `AirQualityLevel.pm25`와 `AirQualityLevel.uvIndex`를 호출해 미세먼지와 자외선의 환경 등급을 계산합니다.
 
-                @Code(name: "AirQualityViewModel.swift", file: "03-AirQualityViewModel.swift")
+                `startLoad(cancellingCurrent:)`에서 요청을 시작하기 전에 `loadState = .loading`을 추가합니다. `do` 블록에는 `requestCurrentLocation()`으로 현재 위치를 얻고, 그 위도·경도를 `fetchCurrentAirQuality`에 전달하는 코드를 추가합니다. 성공 처리에는 `self?.snapshot = snapshot`과 `self?.loadState = .loaded`를 추가합니다. 오류 처리에는 `LocalizedError`의 설명 또는 기본 오류 문구를 `.failed`에 담아 `loadState`에 대입하는 코드를 추가합니다.
+
+                @Code(name: "AirQualityViewModel.swift", file: "03-AirQualityViewModel.swift", previousFile: "03-AirQualityViewModel-HighlightBase.swift")
             }
         }
     }
 
     @Section(title: "지역 이름과 세 가지 환경 수치를 화면에 연결하기") {
         @ContentAndMedia {
-            `Views` 그룹에 재사용 가능한 표시용 View 두 개를 추가합니다. 마지막에는 Xcode가 만든 기존 `ContentView.swift`의 내용을 전부 교체합니다. 새 `ContentView.swift`를 하나 더 만들면 같은 타입이 중복되므로 기존 파일을 사용합니다.
+            Starter project의 `Views` 그룹에 있는 파일에서 강조된 부분을 추가하거나 수정합니다. `MetricView`와 `AirQualityStatusPanel`에 데이터 표시 코드를 추가한 뒤, 기존 `ContentView.swift`를 수정해 화면에 연결합니다.
         }
         @Steps {
             @Step {
-                `MetricView.swift`를 만들고 제목, 수치, 단위와 환경 상태를 세로로 배치하는 한 칸짜리 View를 추가합니다.
+                `MetricView.swift`의 `VStack` 안에 제목과 아이콘을 표시하는 `Label`을 추가합니다. 아래 `HStack`에는 `if let level = viewModel.level` 조건문을 추가하고, 등급이 있을 때 `Text(level.title)`에 `.foregroundStyle(level.color)`를 적용합니다. 조건문 다음에는 `Text(viewModel.value)`를 추가해 등급 유무와 관계없이 수치를 표시합니다.
 
-                @Code(name: "MetricView.swift", file: "03-MetricView.swift")
+                @Code(name: "MetricView.swift", file: "03-MetricView.swift", previousFile: "03-MetricView-HighlightBase.swift")
             }
             @Step {
-                `AirQualityStatusPanel.swift`를 만들고 현재 지역 이름 아래에 온도·미세먼지·자외선 세 칸을 한 줄로 배치합니다.
+                `AirQualityStatusPanel.swift`의 `VStack` 맨 위에 지역 이름과 위치 아이콘을 표시하는 `Label`을 추가합니다. `HStack`에는 `ForEach(metrics)`를 추가해 각 항목을 `MetricView(viewModel: metric)`에 전달하고, 첫 항목이 아니면 앞에 `divider`를 넣습니다. 수치 목록 아래에는 `if isLoading`일 때 `ProgressView`를 표시하고, 그렇지 않고 `errorMessage`가 있으면 `Text(errorMessage)`를 표시하는 조건문을 추가합니다.
 
-                @Code(name: "AirQualityStatusPanel.swift", file: "03-AirQualityStatusPanel.swift")
+                @Code(name: "AirQualityStatusPanel.swift", file: "03-AirQualityStatusPanel.swift", previousFile: "03-AirQualityStatusPanel-HighlightBase.swift")
             }
             @Step {
-                기존 `ContentView.swift`의 내용을 모두 선택해 아래 코드로 교체합니다. 이 화면은 ViewModel을 한 번만 생성하고, 처음 나타날 때 데이터를 불러오며 로딩 표시·오류 안내·설정·새로고침 버튼을 상태에 맞춰 보여 줍니다.
+                기존 `ContentView.swift`에서 강조된 부분을 추가·수정해 기본 화면을 환경 데이터 화면으로 바꿉니다. `@StateObject`로 `viewModel`을 선언하고, 초기화 코드에서 전달받은 ViewModel 또는 새 `AirQualityViewModel`을 연결합니다. 설정 화면을 열 수 있도록 `@Environment(\.openURL)` 속성도 추가합니다.
 
-                @Code(name: "ContentView.swift", file: "03-ContentView.swift")
+                `body`의 기본 아이콘과 인사말을 표시하던 구성을 `ZStack`으로 바꾸고, 그라데이션 배경 위에 `VStack`을 배치합니다. 그 안에 `AirQualityStatusPanel`을 추가하고 ViewModel의 지역 이름, 수치 목록, 로딩 여부와 오류 메시지를 전달합니다. `viewModel.shouldShowLocationSettings`가 참일 때 표시할 `위치 설정 열기` 버튼을 추가하고, `UIApplication.openSettingsURLString`으로 만든 URL을 `openURL`에 전달합니다. 이어서 `viewModel.refresh`를 호출하는 `새로고침` 버튼을 추가하고 `.disabled(viewModel.isLoading)`을 적용합니다. 마지막으로 화면에 `.onAppear(perform: viewModel.load)`와 `.onDisappear(perform: viewModel.cancel)`을 추가해 데이터 조회와 요청 취소를 연결합니다.
+
+                @Code(name: "ContentView.swift", file: "03-ContentView.swift", previousFile: "02-ContentView.swift")
             }
         }
     }
