@@ -2,7 +2,9 @@
     @Intro(title: "3단계: 받은 환경 데이터를 앱 화면에 표시하기") {
         위치와 네트워크 작업을 화면 상태 처리 코드에 연결하고 현재 지역 이름, 기온, 미세먼지와 자외선을 표시합니다. 이 단계가 끝나면 자신의 아이폰에서 현재 위치의 실제 환경 수치를 새로고침할 수 있습니다.
 
-        시작하기 전에 Download Project 버튼으로 이 단계의 starter project를 내려받고 압축을 풉니다. 폴더 안의 `AirAR.xcodeproj`를 열고, 각 Step에서 강조된 코드만 추가하거나 수정합니다. 작성 위치는 파일의 `TODO` 주석으로 표시되어 있으며, 해당 부분을 완성하기 전에는 빌드 오류가 발생할 수 있습니다.
+        시작하기 전에 Download Project 버튼으로 이 단계의 starter project를 내려받고 압축을 풉니다. 폴더 안의 `AirAR.xcodeproj`를 열고 AirAR Target > Signing & Capabilities에서 자신의 Team과 고유한 Bundle Identifier를 설정합니다. 각 Step에서 파란색으로 강조된 코드만 추가하거나 수정합니다. 작성 위치는 파일의 `TODO` 주석으로 표시되어 있으며, 해당 부분을 완성하기 전에는 빌드 오류가 발생할 수 있습니다.
+
+        스타터에는 2단계까지 완성한 모델·서비스와 기본 화면이 포함되어 있습니다. 이전 프로젝트로 계속하려면 스타터의 `ViewModels`·`Views` 폴더를 복사하고 AirAR Target Membership을 확인합니다. `ContentView.swift`는 새로 만들지 않고 기존 파일에 강조된 변경 사항을 반영합니다.
 
         @Image(source: "chapter1-3.png", alt: "chapter1-3")
     }
